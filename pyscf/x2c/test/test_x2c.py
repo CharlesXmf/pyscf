@@ -428,6 +428,16 @@ C     F
     def test_picture_change_atomic_spinor(self):
         self.check_picture_change(atomic=True)
 
+    def test_make_rdm2_h_atom(self):
+        # One-electron X2C: 2-RDM must vanish (issue #3726).
+        h = gto.M(atom='H 0 0 0', basis='sto-3g', spin=1, verbose=0)
+        m = x2c.UHF(h).run()
+        dm2 = m.make_rdm2()
+        self.assertAlmostEqual(abs(dm2).max(), 0, 10)
+        dm1 = m.make_rdm1()
+        e = numpy.einsum('pq,qp', m.get_hcore(), dm1).real + h.energy_nuc()
+        self.assertAlmostEqual(e, m.e_tot, 8)
+
     def test_picture_change_atomic_spin_orbital(self):
         self.check_picture_change(spin_orbital=True, atomic=True)
 

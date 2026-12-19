@@ -535,6 +535,27 @@ H     0    0.757    0.587'''
         n2_uhf.irrep_nelec['A1g'] = (0,0)
         self.assertRaises(ValueError, n2_uhf.build)
 
+    def test_make_rdm2_h_atom(self):
+        h = gto.M(atom='H 0 0 0', basis='sto-3g', spin=1, verbose=0)
+        m = scf.UHF(h).run()
+        dm2aa, dm2ab, dm2bb = m.make_rdm2()
+        self.assertAlmostEqual(abs(dm2aa).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2ab).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2bb).max(), 0, 12)
+
+    def test_make_rdm2_energy(self):
+        nao = mol2.nao_nr()
+        dm1a, dm1b = mf2.make_rdm1()
+        dm2aa, dm2ab, dm2bb = mf2.make_rdm2()
+        h1 = mf2.get_hcore()
+        eri = mol2.intor('int2e', aosym='s1').reshape([nao]*4)
+        e = numpy.einsum('ij,ji', h1, dm1a) + numpy.einsum('ij,ji', h1, dm1b)
+        e += numpy.einsum('ijkl,ijkl', eri, dm2aa) * .5
+        e += numpy.einsum('ijkl,ijkl', eri, dm2ab)
+        e += numpy.einsum('ijkl,ijkl', eri, dm2bb) * .5
+        e += mol2.energy_nuc()
+        self.assertAlmostEqual(e, mf2.e_tot, 8)
+
     def test_max_cycle0(self):
         mf = scf.UHF(mol)
         mf.max_cycle = 0

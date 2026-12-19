@@ -118,6 +118,7 @@ class GHF(pbchf.SCF):
     get_jk = get_jk
     get_occ = mol_ghf.get_occ
     get_grad = mol_ghf.GHF.get_grad
+    make_rdm2 = mol_ghf.GHF.make_rdm2
     _finalize = mol_ghf.GHF._finalize
     analyze = lib.invalid_method('analyze')
     mulliken_pop = lib.invalid_method('mulliken_pop')

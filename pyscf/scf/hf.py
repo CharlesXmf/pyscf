@@ -913,8 +913,11 @@ to make the density matrix consistent with the density matrix obtained
         Two-particle density matrix, 4D ndarray
     '''
     dm1 = make_rdm1(mo_coeff, mo_occ, **kwargs)
+    # Closed-shell RHF: exchange factor 1/2 on the spin-summed density.
+    # ilkj (dm1[p,s]*dm1[r,q]) is required for complex Hermitian dm1;
+    # iklj (dm1[p,s]*dm1[q,r]) agrees only for real symmetric dm1.
     dm2 = (numpy.einsum('ij,kl->ijkl', dm1, dm1)
-         - numpy.einsum('ij,kl->iklj', dm1, dm1)/2)
+         - numpy.einsum('ij,kl->ilkj', dm1, dm1) * .5)
     return dm2
 
 ################################################

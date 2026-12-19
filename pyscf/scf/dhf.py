@@ -218,6 +218,7 @@ def get_ovlp(mol):
     return s1e
 
 make_rdm1 = hf.make_rdm1
+make_rdm2 = ghf.make_rdm2
 
 def init_guess_by_minao(mol):
     '''Initial guess in terms of the overlap to minimal basis.'''
@@ -588,6 +589,7 @@ employing the updated GWH rule from doi:10.1021/ja00480a005.''')
         return mo_occ
 
     make_rdm1 = lib.module_method(make_rdm1, absences=['mo_coeff', 'mo_occ'])
+    make_rdm2 = lib.module_method(make_rdm2, absences=['mo_coeff', 'mo_occ'])
     energy_elec = energy_elec
 
     def init_direct_scf(self, mol=None):

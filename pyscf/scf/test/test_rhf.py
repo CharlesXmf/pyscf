@@ -886,6 +886,54 @@ H     0    0.757    0.587'''
         n2_rohf.irrep_nelec['A1u'] = (2,3)
         self.assertRaises(ValueError, n2_rohf.build)
 
+    def test_make_rdm2_energy(self):
+        # RHF 2-RDM (closed-shell formula) must reconstruct e_tot.
+        nao = mol.nao_nr()
+        dm1 = mf.make_rdm1()
+        dm2 = mf.make_rdm2()
+        h1 = mf.get_hcore()
+        eri = mol.intor('int2e', aosym='s1').reshape([nao]*4)
+        e = numpy.einsum('pq,qp', h1, dm1)
+        e += numpy.einsum('pqrs,pqrs', eri, dm2) * .5
+        e += mol.energy_nuc()
+        self.assertAlmostEqual(e, mf.e_tot, 8)
+
+        # For real symmetric dm1, ilkj and iklj exchange terms are identical.
+        dm2_old = (numpy.einsum('ij,kl->ijkl', dm1, dm1)
+                   - numpy.einsum('ij,kl->iklj', dm1, dm1) * .5)
+        self.assertAlmostEqual(abs(dm2 - dm2_old).max(), 0, 12)
+
+    def test_rohf_make_rdm2_h_atom(self):
+        # One-electron system: 2-RDM must vanish (issue #3726).
+        h = gto.M(atom='H 0 0 0', basis='sto-3g', spin=1, verbose=0)
+        m = scf.ROHF(h).run()
+        dm2aa, dm2ab, dm2bb = m.make_rdm2()
+        self.assertAlmostEqual(abs(dm2aa).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2ab).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2bb).max(), 0, 12)
+
+    def test_rohf_make_rdm2_energy(self):
+        # Open-shell ROHF energy from spin-resolved 1-RDM and 2-RDM.
+        h2 = gto.M(atom='H 0 0 0; H 0 0 1.1', basis='sto-3g', spin=2, verbose=0)
+        m = scf.ROHF(h2).run()
+        dm1a, dm1b = m.make_rdm1()
+        dm2aa, dm2ab, dm2bb = m.make_rdm2()
+        nao = h2.nao_nr()
+        h1 = m.get_hcore()
+        eri = h2.intor('int2e', aosym='s1').reshape([nao]*4)
+        e = numpy.einsum('ij,ji', h1, dm1a) + numpy.einsum('ij,ji', h1, dm1b)
+        e += numpy.einsum('ijkl,ijkl', eri, dm2aa) * .5
+        e += numpy.einsum('ijkl,ijkl', eri, dm2ab)
+        e += numpy.einsum('ijkl,ijkl', eri, dm2bb) * .5
+        e += h2.energy_nuc()
+        self.assertAlmostEqual(e, m.e_tot, 8)
+
+        # ROHF and UHF 2-RDMs match for this high-spin single-determinant case.
+        um = scf.UHF(h2).run()
+        udm2 = um.make_rdm2()
+        for x, y in zip((dm2aa, dm2ab, dm2bb), udm2):
+            self.assertAlmostEqual(abs(x - y).max(), 0, 8)
+
     def test_rohf_spin_square(self):
         mf1 = mf.view(scf.rohf.ROHF)
         ss, s = mf1.spin_square()

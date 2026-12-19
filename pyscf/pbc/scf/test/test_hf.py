@@ -215,6 +215,15 @@ class KnownValues(unittest.TestCase):
         self.assertAlmostEqual(lib.fp(e1a[0]), -6.8312867098806249, 5)
         self.assertAlmostEqual(lib.fp(e1a[1]), -6.1120214505413086, 5)
 
+    def test_ghf_make_rdm2_one_electron(self):
+        # Gamma-point GHF must use the spin-orbital 2-RDM (exchange factor 1).
+        nso = 4
+        mo = numpy.eye(nso)
+        occ = numpy.zeros(nso)
+        occ[0] = 1
+        dm2 = pscf.ghf.GHF.make_rdm2(None, mo, occ)
+        self.assertAlmostEqual(abs(dm2).max(), 0, 12)
+
     def test_ghf_exx_ewald(self):
         mf = pscf.GHF(cell, exxdiv='ewald')
         mf.init_guess = 'hcore'

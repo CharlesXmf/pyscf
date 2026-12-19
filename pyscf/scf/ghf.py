@@ -386,6 +386,33 @@ def guess_orbspin(mo_coeff):
     orbspin[bidx] = 1
     return orbspin
 
+def make_rdm2(mo_coeff, mo_occ, **kwargs):
+    '''Two-particle density matrix in AO spin-orbital (or spinor) representation
+
+    NOTE the indices of the two-particle density matrix is ordered to
+
+    dm2[p,q,r,s] = <q^+ s^+ r p>.
+
+    HF energy can be computed
+    E = einsum('pq,qp', hcore, 1pdm) + einsum('pqrs,pqrs', eri, 2pdm) / 2
+    where h1[p,q] = <p|h|q> and eri[p,q,r,s] = (pq|rs)
+
+    Occupied spin-orbitals have occupancy 1, so the exchange factor is 1
+    (not the closed-shell RHF factor 1/2).
+
+    Args:
+        mo_coeff : 2D ndarray
+            Orbital coefficients in the spin-orbital or spinor basis.
+        mo_occ : 1D ndarray
+            Occupancy
+    Returns:
+        Two-particle density matrix, 4D ndarray
+    '''
+    dm1 = hf.make_rdm1(mo_coeff, mo_occ, **kwargs)
+    dm2 = (numpy.einsum('ij,kl->ijkl', dm1, dm1)
+         - numpy.einsum('ij,kl->ilkj', dm1, dm1))
+    return dm2
+
 class GHF(hf.SCF):
     __doc__ = hf.SCF.__doc__ + '''
 
@@ -432,6 +459,8 @@ class GHF(hf.SCF):
         g = mo_coeff[:,occidx].T.conj().dot(
             fock.dot(mo_coeff[:,viridx]))
         return g.conj().T.ravel()
+
+    make_rdm2 = lib.module_method(make_rdm2, absences=['mo_coeff', 'mo_occ'])
 
     @lib.with_doc(hf.SCF.init_guess_by_minao.__doc__)
     def init_guess_by_minao(self, mol=None):

@@ -60,6 +60,15 @@ class KnownValues(unittest.TestCase):
         self.assertAlmostEqual(mf.e_tot, -3.3633746534777718, 8)
         mf.analyze()
 
+    def test_make_rdm2_one_electron(self):
+        # Gamma-point ROHF must use the open-shell 2-RDM, not RHF's formula.
+        occ = np.zeros_like(mf.mo_occ)
+        occ[0] = 1
+        dm2aa, dm2ab, dm2bb = mf.make_rdm2(mf.mo_coeff, occ)
+        self.assertAlmostEqual(abs(dm2aa).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2ab).max(), 0, 12)
+        self.assertAlmostEqual(abs(dm2bb).max(), 0, 12)
+
     def test_krhf_vs_rhf(self):
         np.random.seed(1)
         k = np.random.random(3)

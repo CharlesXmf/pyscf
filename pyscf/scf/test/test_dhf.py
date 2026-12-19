@@ -81,6 +81,16 @@ class KnownValues(unittest.TestCase):
         s = mf.get_ovlp()
         self.assertAlmostEqual(numpy.linalg.norm(s), 6.9961451281502809, 9)
 
+    def test_make_rdm2_h_atom(self):
+        # One-electron DHF: 2-RDM must vanish; energy is the 1e contribution.
+        h = gto.M(atom='H 0 0 0', basis='sto-3g', spin=1, verbose=0)
+        m = scf.DHF(h).run()
+        dm2 = m.make_rdm2()
+        self.assertAlmostEqual(abs(dm2).max(), 0, 10)
+        dm1 = m.make_rdm1()
+        e = numpy.einsum('pq,qp', m.get_hcore(), dm1).real + h.energy_nuc()
+        self.assertAlmostEqual(e, m.e_tot, 8)
+
     def test_1e(self):
         mf = scf.dhf.HF1e(mol)
         self.assertAlmostEqual(mf.scf(), -23.888778707255078, 7)

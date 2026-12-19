@@ -217,10 +217,12 @@ def make_rdm2(mo_coeff, mo_occ):
         A tuple of three 4D ndarrays for alpha,alpha and alpha,beta and beta,beta spins
     '''
     dm1a, dm1b = make_rdm1(mo_coeff, mo_occ)
+    # ilkj (dm1[p,s]*dm1[r,q]) is required for complex Hermitian dm1;
+    # iklj (dm1[p,s]*dm1[q,r]) agrees only for real symmetric dm1.
     dm2aa = (numpy.einsum('ij,kl->ijkl', dm1a, dm1a)
-           - numpy.einsum('ij,kl->iklj', dm1a, dm1a))
+           - numpy.einsum('ij,kl->ilkj', dm1a, dm1a))
     dm2bb = (numpy.einsum('ij,kl->ijkl', dm1b, dm1b)
-           - numpy.einsum('ij,kl->iklj', dm1b, dm1b))
+           - numpy.einsum('ij,kl->ilkj', dm1b, dm1b))
     dm2ab = numpy.einsum('ij,kl->ijkl', dm1a, dm1b)
     return dm2aa, dm2ab, dm2bb
 

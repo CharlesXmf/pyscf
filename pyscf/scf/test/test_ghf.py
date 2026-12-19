@@ -407,6 +407,66 @@ I F
         ref = -11.76034990661
         self.assertAlmostEqual(mf.e_tot, ref, 9)
 
+    def test_make_rdm2_h_atom(self):
+        h = gto.M(atom='H 0 0 0', basis='sto-3g', spin=1, verbose=0)
+        m = scf.GHF(h).run()
+        dm2 = m.make_rdm2()
+        self.assertAlmostEqual(abs(dm2).max(), 0, 12)
+
+    def test_make_rdm2_energy(self):
+        nao = mol.nao_nr()
+        nso = nao * 2
+        dm1 = mf.make_rdm1()
+        dm2 = mf.make_rdm2()
+        h1 = mf.get_hcore()
+        eri = mol.intor('int2e', aosym='s1').reshape([nao]*4)
+        eri_so = numpy.zeros((nso, nso, nso, nso))
+        eri_so[:nao,:nao,:nao,:nao] = eri
+        eri_so[:nao,:nao,nao:,nao:] = eri
+        eri_so[nao:,nao:,:nao,:nao] = eri
+        eri_so[nao:,nao:,nao:,nao:] = eri
+        e = numpy.einsum('pq,qp', h1, dm1)
+        e += numpy.einsum('pqrs,pqrs', eri_so, dm2) * .5
+        e += mol.energy_nuc()
+        self.assertAlmostEqual(e, mf.e_tot, 8)
+
+    def test_make_rdm2_complex_energy(self):
+        # Complex Hermitian 1-RDM: exchange must use ilkj, not iklj (issue #3726).
+        h2 = gto.M(atom='H 0 0 0; H 0 0 0.74', basis='sto-3g', verbose=0)
+        m = scf.GHF(h2)
+        h0 = m.get_hcore().astype(numpy.complex128)
+        nao = h2.nao
+        rng = numpy.random.RandomState(1)
+        w = rng.rand(nao, nao) + 1j * rng.rand(nao, nao)
+        w = w + w.T.conj()
+        h0[:nao, nao:] += .2 * w
+        h0[nao:, :nao] += .2 * w.T.conj()
+        m.get_hcore = lambda *args: h0
+        m.kernel()
+        self.assertTrue(m.converged)
+        dm1 = m.make_rdm1()
+        self.assertGreater(abs(dm1.imag).max(), 1e-8)
+
+        dm2 = m.make_rdm2()
+        nso = nao * 2
+        eri = h2.intor('int2e', aosym='s1').reshape([nao]*4)
+        eri_so = numpy.zeros((nso, nso, nso, nso))
+        eri_so[:nao,:nao,:nao,:nao] = eri
+        eri_so[:nao,:nao,nao:,nao:] = eri
+        eri_so[nao:,nao:,:nao,:nao] = eri
+        eri_so[nao:,nao:,nao:,nao:] = eri
+        e = numpy.einsum('pq,qp', h0, dm1)
+        e += numpy.einsum('pqrs,pqrs', eri_so, dm2) * .5
+        e += h2.energy_nuc()
+        self.assertAlmostEqual(e.real, m.e_tot, 8)
+
+        dm2_wrong = (numpy.einsum('ij,kl->ijkl', dm1, dm1)
+                     - numpy.einsum('ij,kl->iklj', dm1, dm1))
+        e_wrong = numpy.einsum('pq,qp', h0, dm1)
+        e_wrong += numpy.einsum('pqrs,pqrs', eri_so, dm2_wrong) * .5
+        e_wrong += h2.energy_nuc()
+        self.assertGreater(abs(e_wrong.real - m.e_tot), 1e-8)
+
     def test_multipoles(self):
         mf = mol.UHF().to_ghf()
         nao = mol.nao

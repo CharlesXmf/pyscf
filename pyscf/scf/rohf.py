@@ -273,6 +273,28 @@ def make_rdm1(mo_coeff, mo_occ, **kwargs):
     dm_b = numpy.dot(mo_coeff*mo_occb, mo_coeff.conj().T)
     return lib.tag_array((dm_a, dm_b), mo_coeff=mo_coeff, mo_occ=mo_occ)
 
+def make_rdm2(mo_coeff, mo_occ, **kwargs):
+    '''Two-particle density matrix in AO representation.
+
+    ROHF.make_rdm1 returns alpha and beta 1-RDMs, so this returns the matching
+    UHF-style 3-tuple rather than a spin-summed 4D array.
+
+    Args:
+        mo_coeff : 2D ndarray
+            Shared spatial orbital coefficients. Each column is one orbital.
+        mo_occ : 1D ndarray or tuple of 1D ndarrays
+            Occupancy with values 0, 1, 2, or a pair of alpha and beta occupancies.
+
+    Returns:
+        A tuple of three 4D ndarrays for alpha,alpha and alpha,beta and beta,beta spins
+    '''
+    if isinstance(mo_occ, numpy.ndarray) and mo_occ.ndim == 1:
+        mo_occa = (mo_occ > 0).astype(numpy.double)
+        mo_occb = (mo_occ == 2).astype(numpy.double)
+    else:
+        mo_occa, mo_occb = mo_occ
+    return uhf.make_rdm2((mo_coeff, mo_coeff), (mo_occa, mo_occb))
+
 def energy_elec(mf, dm=None, h1e=None, vhf=None):
     if dm is None: dm = mf.make_rdm1()
     elif isinstance(dm, numpy.ndarray) and dm.ndim == 2:
@@ -472,6 +494,15 @@ This is the Gaussian fit version as described in doi:10.1063/5.0004046.''')
             mo_occ = (numpy.asarray(mo_occ == 2, dtype=numpy.double),
                       numpy.asarray(mo_occ > 0, dtype=numpy.double))
         return make_rdm1(mo_coeff, mo_occ, **kwargs)
+
+    @lib.with_doc(make_rdm2.__doc__)
+    def make_rdm2(self, mo_coeff=None, mo_occ=None, **kwargs):
+        if mo_coeff is None: mo_coeff = self.mo_coeff
+        if mo_occ is None: mo_occ = self.mo_occ
+        if self.mol.spin < 0:
+            mo_occ = (numpy.asarray(mo_occ == 2, dtype=numpy.double),
+                      numpy.asarray(mo_occ > 0, dtype=numpy.double))
+        return make_rdm2(mo_coeff, mo_occ, **kwargs)
 
     energy_elec = energy_elec
 

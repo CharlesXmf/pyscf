@@ -56,6 +56,7 @@ class ROHF(pbchf.RHF):
     get_grad = mol_rohf.ROHF.get_grad
     get_rho = get_rho
     make_rdm1 = mol_rohf.ROHF.make_rdm1
+    make_rdm2 = mol_rohf.ROHF.make_rdm2
     energy_elec = mol_rohf.ROHF.energy_elec
     analyze = mol_rohf.ROHF.analyze
     canonicalize = mol_rohf.ROHF.canonicalize

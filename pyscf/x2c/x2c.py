@@ -373,6 +373,7 @@ def get_jk(mol, dm, hermi=1, mf_opt=None, with_j=True, with_k=True, omega=None):
     return dhf._jk_triu_(mol, vj, vk, hermi)
 
 make_rdm1 = hf.make_rdm1
+make_rdm2 = ghf.make_rdm2
 
 def init_guess_by_minao(mol):
     '''Initial guess in terms of the overlap to minimal basis.'''
@@ -474,6 +475,7 @@ class SCF(hf.SCF):
         return mo_occ
 
     make_rdm1 = lib.module_method(make_rdm1, absences=['mo_coeff', 'mo_occ'])
+    make_rdm2 = lib.module_method(make_rdm2, absences=['mo_coeff', 'mo_occ'])
 
     def init_direct_scf(self, mol=None):
         if mol is None: mol = self.mol
